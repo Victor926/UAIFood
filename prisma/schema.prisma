@@ -1,0 +1,113 @@
+// prisma/schema.prisma
+// Adaptado do seu modelo de dados UAIFood
+
+datasource db {
+  provider = "postgresql" // Banco de dados PostgreSQL
+  url      = env("DATABASE_URL")
+}
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+// --- ENUMS ---
+// Mapeamento dos ENUMS (UserType, PaymentMethod) do modelo
+enum UserType {
+  CLIENT
+  ADMIN
+}
+
+enum PaymentMethod {
+  CASH
+  DEBIT
+  CREDIT
+  PIX
+}
+
+// --- ENTIDADES PRINCIPAIS ---
+
+// 1. User
+model User {
+  id        BigInt   @id @default(autoincrement()) // Long id
+  name      String   @db.VarChar(255) // String name
+  address   Address? // Relacionamento 1:1, Address é opcional
+  phone     String?  @unique // String phone
+  userType  UserType // Enum UserType
+  password  String   // String password
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  
+  // Relacionamentos: Um usuário faz N pedidos (Orders)
+  orders    Order[]
+}
+
+// 2. Address (Endereço)
+model Address {
+  id        BigInt   @id @default(autoincrement()) // Long id
+  user      User     @relation(fields: [userId], references: [id]) // Relacionamento 1:1 com User
+  userId    BigInt   @unique // Chave estrangeira para User
+  street    String   @db.VarChar(255) // String street
+  number    String?  @db.VarChar(50) // String number
+  district  String   @db.VarChar(255) // String district
+  city      String   @db.VarChar(255) // String city
+  state     String   @db.VarChar(2) // String state (ex: MG, SP)
+  zipCode   String   @db.VarChar(10) // String zipCode
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+}
+
+// 3. Category (Categoria de Item)
+model Category {
+  id          BigInt   @id @default(autoincrement()) // Long id
+  description String   @db.VarChar(255) // String description
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+  
+  // Relacionamento: Uma categoria tem N itens (Items)
+  items       Item[]
+}
+
+// 4. Item (Produto)
+model Item {
+  id            BigInt      @id @default(autoincrement()) // Long id
+  description   String      @db.VarChar(255) // String description
+  unitPrice     Float       @db.DoublePrecision // Double unitPrice
+  category      Category    @relation(fields: [categoryId], references: [id]) // Relacionamento N:1 com Category
+  categoryId    BigInt // Chave estrangeira para Category
+  createdAt     DateTime    @default(now())
+  updatedAt     DateTime    @updatedAt
+  
+  // Relacionamento: Um item está em N OrderItems
+  orderItems    OrderItem[]
+}
+
+// 5. Order (Pedido)
+model Order {
+  id             BigInt        @id @default(autoincrement()) // Long id
+  user           User          @relation(fields: [userId], references: [id]) // User client (Relacionamento N:1 com User)
+  userId         BigInt // Chave estrangeira para User
+  paymentMethod  PaymentMethod // Enum PaymentMethod
+  status         String        @db.VarChar(50) // String status (ex: PENDENTE, CONCLUIDO)
+  // Campos `userCreatedBy` e `userUpdatedBy` não estão no modelo de dados, 
+  // mas o Prisma cuida dos `createdAt` e `updatedAt`
+  createdAt      DateTime      @default(now())
+  updatedAt      DateTime      @updatedAt
+  
+  // Relacionamento: Um pedido contém N OrderItems
+  orderItems     OrderItem[]
+}
+
+// 6. OrderItem (Item do Pedido - Tabela de ligação N:M entre Order e Item)
+model OrderItem {
+  id        BigInt   @id @default(autoincrement())
+  order     Order    @relation(fields: [orderId], references: [id]) // Relacionamento N:1 com Order
+  orderId   BigInt // Chave estrangeira para Order
+  item      Item     @relation(fields: [itemId], references: [id]) // Relacionamento N:1 com Item
+  itemId    BigInt // Chave estrangeira para Item
+  quantity  Int      // Int quantity
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  
+  // Combinação de chaves para garantir que um item só apareça uma vez em um pedido.
+  @@unique([orderId, itemId])
+}

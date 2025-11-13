@@ -1,0 +1,19 @@
+node_modules
+# Keep environment variables out of version control
+.env
+
+/generated/prisma
+# Dependências do Node
+/node_modules
+
+# Arquivos de log e cache
+npm-debug.log
+.DS_Store
+
+# Arquivos do Banco de Dados (SQLite)
+# Se você usou SQLite, essa linha previne que o arquivo do BD seja enviado.
+/*.db
+
+# Gerados pelo Prisma
+/prisma/migrations
+/prisma/dev.db
