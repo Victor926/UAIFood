@@ -1,11 +1,11 @@
 // src/routes/items.js
 
-import express from "express";
-import { validate } from "../middlewares/validate.js";
-import { ItemSchema, ItemUpdateSchema } from "../schemas/itemSchema.js";
-import * as itemController from "../controllers/itemController.js";
-
+const express = require('express');
 const router = express.Router();
+const validate = require('../middlewares/validate').validate;
+const validateId = require('../middlewares/validateId');
+const itemController = require('../controllers/itemController');
+const { ItemSchema, ItemUpdateSchema } = require('../schemas/itemSchema');
 
 /**
  * @swagger
@@ -88,7 +88,7 @@ router.get('/', itemController.listItems);
  *       404:
  *         description: Item não encontrado.
  */
-router.get('/:id', itemController.getItemById);
+router.get('/:id', validateId, itemController.getItemById);
 
 // 4. PUT /items/{id} - ATUALIZAR
 /**
@@ -122,7 +122,7 @@ router.get('/:id', itemController.getItemById);
  *       404:
  *         description: Item ou nova Categoria não encontrada.
  */
-router.put('/:id', validate(ItemUpdateSchema), itemController.updateItem);
+router.put('/:id', validateId, validate(ItemUpdateSchema), itemController.updateItem);
 
 // 5. DELETE /items/{id} - DELETAR
 /**
@@ -146,6 +146,6 @@ router.put('/:id', validate(ItemUpdateSchema), itemController.updateItem);
  *       404:
  *         description: Item não encontrado.
  */
-router.delete('/:id', itemController.deleteItem);
+router.delete('/:id', validateId, itemController.deleteItem);
 
-export default router;
+module.exports = router;

@@ -3,13 +3,12 @@ const { PrismaClient } = require('@prisma/client');
 const prisma = new PrismaClient();
 
 const createOrder = async (req, res) => {
-    // Campos garantidos e formatados pelo Zod na camada de Rota
-    const { userClientId, paymentMethod, status, items } = req.body; 
+    const { userClientId, paymentMethod, status, items } = req.body;
     
-    // Converte a lista de itens para o formato que o Prisma entende para criação aninhada
+    // CORREÇÃO: Usar list_item do request body em vez de valor fixo
     const orderItemsData = items.map(item => ({
         quantity: item.quantity,
-        list_item: item.list_item || "Detalhes não informados",
+        list_item: item.list_item || "Detalhes do item", // Valor padrão apenas se não fornecido
         item: {
             connect: { id: item.itemId }
         }
@@ -25,7 +24,10 @@ const createOrder = async (req, res) => {
                     create: orderItemsData
                 }
             },
-            include: { orderItems: { include: { item: true } } }
+            include: { 
+                userClient: { select: { id: true, name: true, email: true } },
+                orderItems: { include: { item: true } }
+            }
         });
         res.status(201).json(newOrder);
     } catch (error) {
@@ -52,7 +54,6 @@ const listOrders = async (req, res) => {
 
 const getOrderById = async (req, res) => {
     const id = parseInt(req.params.id);
-    if (isNaN(id)) return res.status(400).json({ error: 'ID de Pedido inválido.' });
 
     try {
         const order = await prisma.order.findUnique({
@@ -73,9 +74,7 @@ const getOrderById = async (req, res) => {
 
 const updateOrder = async (req, res) => {
     const id = parseInt(req.params.id);
-    if (isNaN(id)) return res.status(400).json({ error: 'ID de Pedido inválido.' });
-    
-    const { items, ...updateData } = req.body; 
+    const { items, ...updateData } = req.body;
     
     if (Object.keys(updateData).length === 0) {
         return res.status(400).json({ error: 'Nenhum campo fornecido para atualização.' });
@@ -84,7 +83,11 @@ const updateOrder = async (req, res) => {
     try {
         const updatedOrder = await prisma.order.update({
             where: { id: id },
-            data: updateData
+            data: updateData,
+            include: { 
+                userClient: { select: { id: true, name: true, email: true } },
+                orderItems: { include: { item: true } }
+            }
         });
         res.status(200).json(updatedOrder);
     } catch (error) {
@@ -97,12 +100,9 @@ const updateOrder = async (req, res) => {
 
 const deleteOrder = async (req, res) => {
     const id = parseInt(req.params.id);
-    if (isNaN(id)) return res.status(400).json({ error: 'ID de Pedido inválido.' });
 
     try {
-        // Exclui OrderItems primeiro para evitar erro de chave estrangeira
         await prisma.orderItem.deleteMany({ where: { orderId: id } });
-        // Exclui a Order principal
         await prisma.order.delete({ where: { id: id } });
         
         res.status(200).json({ message: 'Pedido excluído com sucesso.' });

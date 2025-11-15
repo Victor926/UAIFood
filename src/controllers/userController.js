@@ -2,19 +2,24 @@
 const { PrismaClient } = require('@prisma/client');
 const prisma = new PrismaClient();
 
-// A função 'createUser' agora só recebe (req, res)
 const createUser = async (req, res) => {
     const { name, email, password, phone, userType } = req.body;
     
     try {
         const newUser = await prisma.user.create({
-            data: { name, email, password, phone, userType: userType ? userType.toUpperCase() : 'CLIENT' }
+            data: { 
+                name, 
+                email, 
+                password, 
+                phone, 
+                userType: userType ? userType.toUpperCase() : 'CLIENT' 
+            }
         });
         
         const { password: _, ...userWithoutPassword } = newUser;
         res.status(201).json(userWithoutPassword);
     } catch (error) {
-        if (error.code === 'P2002' && error.meta.target.includes('email')) {
+        if (error.code === 'P2002' && error.meta?.target?.includes('email')) {
             return res.status(409).json({ error: 'E-mail já está em uso.' });
         }
         res.status(500).json({ error: 'Erro ao criar o usuário.' });
@@ -25,7 +30,8 @@ const listUsers = async (req, res) => {
     try {
         const users = await prisma.user.findMany({
             select: { 
-                id: true, name: true, email: true, phone: true, userType: true, createdAt: true, updatedAt: true,
+                id: true, name: true, email: true, phone: true, 
+                userType: true, createdAt: true, updatedAt: true,
                 addresses: true
             }
         });
@@ -37,13 +43,13 @@ const listUsers = async (req, res) => {
 
 const getUserById = async (req, res) => {
     const id = parseInt(req.params.id);
-    if (isNaN(id)) return res.status(400).json({ error: 'ID inválido.' });
 
     try {
         const user = await prisma.user.findUnique({
             where: { id: id },
             select: { 
-                id: true, name: true, email: true, phone: true, userType: true, createdAt: true, updatedAt: true,
+                id: true, name: true, email: true, phone: true, 
+                userType: true, createdAt: true, updatedAt: true,
                 addresses: true
             }
         });
@@ -57,12 +63,12 @@ const getUserById = async (req, res) => {
 
 const updateUser = async (req, res) => {
     const id = parseInt(req.params.id);
-    if (isNaN(id)) return res.status(400).json({ error: 'ID inválido.' });
-    
     const updateData = req.body;
+    
     if (updateData.userType) {
         updateData.userType = updateData.userType.toUpperCase();
     }
+
     if (Object.keys(updateData).length === 0) {
         return res.status(400).json({ error: 'Nenhum campo fornecido para atualização.' });
     }
@@ -72,7 +78,8 @@ const updateUser = async (req, res) => {
             where: { id: id },
             data: updateData,
             select: { 
-                id: true, name: true, email: true, phone: true, userType: true, createdAt: true, updatedAt: true,
+                id: true, name: true, email: true, phone: true, 
+                userType: true, createdAt: true, updatedAt: true
             }
         });
         res.status(200).json(updatedUser);
@@ -80,7 +87,7 @@ const updateUser = async (req, res) => {
         if (error.code === 'P2025') {
             return res.status(404).json({ error: 'Usuário não encontrado para atualização.' });
         }
-        if (error.code === 'P2002' && error.meta.target.includes('email')) {
+        if (error.code === 'P2002' && error.meta?.target?.includes('email')) {
             return res.status(409).json({ error: 'E-mail já está em uso por outro usuário.' });
         }
         res.status(500).json({ error: 'Erro ao atualizar o usuário.' });
@@ -89,7 +96,6 @@ const updateUser = async (req, res) => {
 
 const deleteUser = async (req, res) => {
     const id = parseInt(req.params.id);
-    if (isNaN(id)) return res.status(400).json({ error: 'ID inválido.' });
 
     try {
         await prisma.user.delete({ where: { id: id } });

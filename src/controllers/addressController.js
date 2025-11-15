@@ -3,14 +3,13 @@ const { PrismaClient } = require('@prisma/client');
 const prisma = new PrismaClient();
 
 const createAddress = async (req, res) => {
-    // Todos os campos, incluindo userId, são garantidos pelo Zod na rota.
     const { street, number, district, city, state, zipCode, userId } = req.body;
     
     try {
         const newAddress = await prisma.address.create({
             data: { 
                 street, number, district, city, state, zipCode,
-                user: { connect: { id: userId } } // Liga ao User
+                user: { connect: { id: userId } }
             }
         });
         res.status(201).json(newAddress);
@@ -35,7 +34,6 @@ const listAddresses = async (req, res) => {
 
 const getAddressById = async (req, res) => {
     const id = parseInt(req.params.id);
-    if (isNaN(id)) return res.status(400).json({ error: 'ID de Endereço inválido.' });
 
     try {
         const address = await prisma.address.findUnique({
@@ -53,9 +51,7 @@ const getAddressById = async (req, res) => {
 
 const updateAddress = async (req, res) => {
     const id = parseInt(req.params.id);
-    if (isNaN(id)) return res.status(400).json({ error: 'ID de Endereço inválido.' });
-    
-    const updateData = req.body; 
+    const updateData = req.body;
 
     if (Object.keys(updateData).length === 0) {
         return res.status(400).json({ error: 'Nenhum campo fornecido para atualização.' });
@@ -80,7 +76,6 @@ const updateAddress = async (req, res) => {
 
 const deleteAddress = async (req, res) => {
     const id = parseInt(req.params.id);
-    if (isNaN(id)) return res.status(400).json({ error: 'ID de Endereço inválido.' });
 
     try {
         await prisma.address.delete({ where: { id: id } });

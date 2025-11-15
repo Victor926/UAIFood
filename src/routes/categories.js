@@ -1,20 +1,11 @@
+// src/routes/categories.js
+
 const express = require('express');
 const router = express.Router();
+const { validate } = require('../middlewares/validate');
+const validateId = require('../middlewares/validateId');
 const categoryController = require('../controllers/categoryController');
 const { CategorySchema, CategoryUpdateSchema } = require('../schemas/categorySchema');
-
-// Middleware de Validação Reutilizável
-const validate = (schema) => (req, res, next) => {
-    try {
-        schema.parse(req.body);
-        next();
-    } catch (error) {
-        return res.status(400).json({
-            error: 'Dados de categoria inválidos.',
-            details: error.errors,
-        });
-    }
-};
 
 /**
  * @swagger
@@ -23,11 +14,13 @@ const validate = (schema) => (req, res, next) => {
  *     description: Gerenciamento de categorias de itens (ex: Lanches, Bebidas)
  */
 
+// 1. POST /categories - CRIAR
 /**
  * @swagger
  * /categories:
  *   post:
- *     tags: [Categories]
+ *     tags:
+ *       - Categories
  *     summary: Cria uma nova categoria.
  *     requestBody:
  *       required: true
@@ -55,11 +48,13 @@ const validate = (schema) => (req, res, next) => {
  */
 router.post('/', validate(CategorySchema), categoryController.createCategory);
 
+// 2. GET /categories - LISTAR TODOS
 /**
  * @swagger
  * /categories:
  *   get:
- *     tags: [Categories]
+ *     tags:
+ *       - Categories
  *     summary: Lista todas as categorias.
  *     responses:
  *       200:
@@ -75,11 +70,13 @@ router.post('/', validate(CategorySchema), categoryController.createCategory);
  */
 router.get('/', categoryController.listCategories);
 
+// 3. GET /categories/{id} - BUSCAR POR ID
 /**
  * @swagger
  * /categories/{id}:
  *   get:
- *     tags: [Categories]
+ *     tags:
+ *       - Categories
  *     summary: Busca uma categoria específica pelo ID.
  *     parameters:
  *       - in: path
@@ -100,13 +97,15 @@ router.get('/', categoryController.listCategories);
  *       404:
  *         description: Categoria não encontrada.
  */
-router.get('/:id', categoryController.getCategoryById);
+router.get('/:id', validateId, categoryController.getCategoryById);
 
+// 4. PUT /categories/{id} - ATUALIZAR
 /**
  * @swagger
  * /categories/{id}:
  *   put:
- *     tags: [Categories]
+ *     tags:
+ *       - Categories
  *     summary: Atualiza uma categoria existente.
  *     parameters:
  *       - in: path
@@ -133,13 +132,15 @@ router.get('/:id', categoryController.getCategoryById);
  *       404:
  *         description: Categoria não encontrada.
  */
-router.put('/:id', validate(CategoryUpdateSchema), categoryController.updateCategory);
+router.put('/:id', validateId, validate(CategoryUpdateSchema), categoryController.updateCategory);
 
+// 5. DELETE /categories/{id} - DELETAR
 /**
  * @swagger
  * /categories/{id}:
  *   delete:
- *     tags: [Categories]
+ *     tags:
+ *       - Categories
  *     summary: Exclui uma categoria pelo ID.
  *     parameters:
  *       - in: path
@@ -156,6 +157,6 @@ router.put('/:id', validate(CategoryUpdateSchema), categoryController.updateCate
  *       404:
  *         description: Categoria não encontrada.
  */
-router.delete('/:id', categoryController.deleteCategory);
+router.delete('/:id', validateId, categoryController.deleteCategory);
 
 module.exports = router;

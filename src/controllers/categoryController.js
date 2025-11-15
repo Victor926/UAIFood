@@ -23,16 +23,12 @@ const listCategories = async (req, res) => {
         const categories = await prisma.category.findMany();
         res.status(200).json(categories);
     } catch (error) {
-        console.error("Erro detalhado ao buscar categorias:", error);
         res.status(500).json({ error: 'Erro ao buscar categorias.' });
     }
 };
 
-
 const getCategoryById = async (req, res) => {
     const id = parseInt(req.params.id);
-    // Validação de ID movida da rota para o Controller (porque é parte da lógica de busca)
-    if (isNaN(id)) return res.status(400).json({ error: 'ID inválido.' });
 
     try {
         const category = await prisma.category.findUnique({
@@ -47,20 +43,16 @@ const getCategoryById = async (req, res) => {
 
 const updateCategory = async (req, res) => {
     const id = parseInt(req.params.id);
-    const { description } = req.body;
-    
-    // Validação de ID e corpo movida para cá
-    if (isNaN(id)) {
-        return res.status(400).json({ error: 'ID inválido.' });
-    }
-    if (!description) {
-        return res.status(400).json({ error: 'Pelo menos um campo deve ser fornecido para atualização.' });
+    const updateData = req.body;
+
+    if (Object.keys(updateData).length === 0) {
+        return res.status(400).json({ error: 'Nenhum campo fornecido para atualização.' });
     }
 
     try {
         const updatedCategory = await prisma.category.update({
             where: { id: id },
-            data: { description }
+            data: updateData
         });
         res.status(200).json(updatedCategory);
     } catch (error) {
@@ -73,7 +65,6 @@ const updateCategory = async (req, res) => {
 
 const deleteCategory = async (req, res) => {
     const id = parseInt(req.params.id);
-    if (isNaN(id)) return res.status(400).json({ error: 'ID inválido.' });
 
     try {
         await prisma.category.delete({ where: { id: id } });
@@ -82,7 +73,7 @@ const deleteCategory = async (req, res) => {
         if (error.code === 'P2025') {
             return res.status(404).json({ error: 'Categoria não encontrada para exclusão.' });
         }
-        res.status(500).json({ error: 'Erro ao excluir o item.' });
+        res.status(500).json({ error: 'Erro ao excluir a categoria.' });
     }
 };
 

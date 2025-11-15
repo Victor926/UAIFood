@@ -2,21 +2,10 @@
 
 const express = require('express');
 const router = express.Router();
+const validate = require('../middlewares/validate').validate;
+const validateId = require('../middlewares/validateId');
 const userController = require('../controllers/userController');
 const { UserSchema, UserUpdateSchema } = require('../schemas/userSchema');
-
-// Middleware de Validação Reutilizável
-const validate = (schema) => (req, res, next) => {
-  try {
-    schema.parse(req.body);
-    next();
-  } catch (error) {
-    return res.status(400).json({
-      error: 'Dados de usuário inválidos.',
-      details: error.errors
-    });
-  }
-};
 
 /**
  * @swagger
@@ -52,7 +41,6 @@ const validate = (schema) => (req, res, next) => {
  */
 router.post('/', validate(UserSchema), userController.createUser);
 
-
 // 2. GET /users - LISTAR TODOS
 /**
  * @swagger
@@ -74,7 +62,6 @@ router.post('/', validate(UserSchema), userController.createUser);
  *         description: Erro interno do servidor.
  */
 router.get('/', userController.listUsers);
-
 
 // 3. GET /users/:id - BUSCAR POR ID
 /**
@@ -102,8 +89,7 @@ router.get('/', userController.listUsers);
  *       404:
  *         description: Usuário não encontrado.
  */
-router.get('/:id', userController.getUserById);
-
+router.get('/:id', validateId, userController.getUserById);
 
 // 4. PUT /users/:id - ATUALIZAR
 /**
@@ -139,8 +125,7 @@ router.get('/:id', userController.getUserById);
  *       409:
  *         description: E-mail já está em uso por outro usuário.
  */
-router.put('/:id', validate(UserUpdateSchema), userController.updateUser);
-
+router.put('/:id', validateId, validate(UserUpdateSchema), userController.updateUser);
 
 // 5. DELETE /users/:id - DELETAR
 /**
@@ -164,6 +149,6 @@ router.put('/:id', validate(UserUpdateSchema), userController.updateUser);
  *       404:
  *         description: Usuário não encontrado.
  */
-router.delete('/:id', userController.deleteUser);
+router.delete('/:id', validateId, userController.deleteUser);
 
 module.exports = router;

@@ -1,11 +1,11 @@
 // src/routes/orders.js
 
-import express from "express";
-import { validate } from "../middlewares/validate.js";
-import { OrderSchema, OrderUpdateSchema } from "../schemas/orderSchema.js";
-import * as orderController from "../controllers/orderController.js";
-
+const express = require('express');
 const router = express.Router();
+const validate = require('../middlewares/validate').validate;
+const validateId = require('../middlewares/validateId');
+const orderController = require('../controllers/orderController');
+const { OrderSchema, OrderUpdateSchema } = require('../schemas/orderSchema');
 
 /**
  * @swagger
@@ -102,7 +102,7 @@ router.get('/', orderController.listOrders);
  *       404:
  *         description: Pedido não encontrado.
  */
-router.get('/:id', orderController.getOrderById);
+router.get('/:id', validateId, orderController.getOrderById);
 
 // 4. PUT /orders/{id} - ATUALIZAR STATUS/PAGAMENTO
 /**
@@ -143,7 +143,7 @@ router.get('/:id', orderController.getOrderById);
  *       404:
  *         description: Pedido não encontrado.
  */
-router.put('/:id', validate(OrderUpdateSchema), orderController.updateOrder);
+router.put('/:id', validateId, validate(OrderUpdateSchema), orderController.updateOrder);
 
 // 5. DELETE /orders/{id} - DELETAR
 /**
@@ -167,6 +167,6 @@ router.put('/:id', validate(OrderUpdateSchema), orderController.updateOrder);
  *       404:
  *         description: Pedido não encontrado.
  */
-router.delete('/:id', orderController.deleteOrder);
+router.delete('/:id', validateId, orderController.deleteOrder);
 
-export default router;
+module.exports = router;

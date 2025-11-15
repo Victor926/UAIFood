@@ -2,21 +2,10 @@
 
 const express = require('express');
 const router = express.Router();
+const validate = require('../middlewares/validate').validate;
+const validateId = require('../middlewares/validateId');
 const addressController = require('../controllers/addressController');
 const { AddressSchema, AddressUpdateSchema } = require('../schemas/addressSchema');
-
-// Middleware de Validação Reutilizável
-const validate = (schema) => (req, res, next) => {
-  try {
-    schema.parse(req.body);
-    next();
-  } catch (error) {
-    return res.status(400).json({
-      error: 'Dados de endereço inválidos.',
-      details: error.errors
-    });
-  }
-};
 
 /**
  * @swagger
@@ -52,7 +41,6 @@ const validate = (schema) => (req, res, next) => {
  */
 router.post('/', validate(AddressSchema), addressController.createAddress);
 
-
 // 2. GET /addresses - LISTAR TODOS
 /**
  * @swagger
@@ -73,7 +61,6 @@ router.post('/', validate(AddressSchema), addressController.createAddress);
  *         description: Erro interno do servidor.
  */
 router.get('/', addressController.listAddresses);
-
 
 // 3. GET /addresses/{id} - BUSCAR POR ID
 /**
@@ -101,8 +88,7 @@ router.get('/', addressController.listAddresses);
  *       404:
  *         description: Endereço não encontrado.
  */
-router.get('/:id', addressController.getAddressById);
-
+router.get('/:id', validateId, addressController.getAddressById);
 
 // 4. PUT /addresses/{id} - ATUALIZAR
 /**
@@ -136,8 +122,7 @@ router.get('/:id', addressController.getAddressById);
  *       404:
  *         description: Endereço não encontrado ou novo userId inválido.
  */
-router.put('/:id', validate(AddressUpdateSchema), addressController.updateAddress);
-
+router.put('/:id', validateId, validate(AddressUpdateSchema), addressController.updateAddress);
 
 // 5. DELETE /addresses/{id} - DELETAR
 /**
@@ -161,6 +146,6 @@ router.put('/:id', validate(AddressUpdateSchema), addressController.updateAddres
  *       404:
  *         description: Endereço não encontrado.
  */
-router.delete('/:id', addressController.deleteAddress);
+router.delete('/:id', validateId, addressController.deleteAddress);
 
 module.exports = router;
